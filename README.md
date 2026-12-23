@@ -23,7 +23,7 @@
 
 ## About this fork
 
-This is an unofficial fork of [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin). It adds closed captions to live TV and fixes live TV playback errors on Apple devices. It is based on Jellyfin 12.4.0, and the changes are on the `kekra/12.4` branch. The matching client changes are in [kramerc/jellyfin-web](https://github.com/kramerc/jellyfin-web).
+This is an unofficial fork of [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin). It adds closed captions to live TV and fixes live TV playback errors on Apple devices. It is based on Jellyfin 12.4.0, and the changes are on the `kekra/12.4` branch. The matching client changes are in [kramerc/jellyfin-web](https://github.com/kramerc/jellyfin-web). [kramerc/Swiftfin](https://github.com/kramerc/Swiftfin) adds the captions to Swiftfin, and has been tested on an Apple TV with its default player, mpv.
 
 Please do not report problems with this fork to the Jellyfin project.
 
