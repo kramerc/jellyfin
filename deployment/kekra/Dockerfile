@@ -1,5 +1,7 @@
-# Layers the patched server over the official image, keeping its web client and jellyfin-ffmpeg.
-# Build from the repository root: docker build -f deployment/kekra/Dockerfile -t jellyfin-kekra:12.4.0-kekra1 .
+# Layers the patched server over the official image, keeping its jellyfin-ffmpeg.
+# The web client comes from a sibling checkout of kramerc/jellyfin-web, built with: npm ci && npm run build:production
+# Build from the repository root:
+#   docker build -f deployment/kekra/Dockerfile --build-context web=../jellyfin-web/dist -t jellyfin-kekra:12.4.0-kekra2 .
 # The base must be the same Jellyfin version as this branch.
 ARG BASE=jellyfin/jellyfin@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
 
@@ -16,4 +18,6 @@ FROM source AS publish
 RUN dotnet publish Jellyfin.Server --configuration Release --self-contained --runtime linux-x64 --output /out -p:DebugSymbols=false -p:DebugType=none
 
 FROM ${BASE}
+RUN rm -rf /jellyfin/jellyfin-web
 COPY --from=publish /out/ /jellyfin/
+COPY --from=web / /jellyfin/jellyfin-web/
