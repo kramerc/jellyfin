@@ -34,6 +34,8 @@ namespace Jellyfin.Api.Helpers;
 /// </summary>
 public class DynamicHlsHelper
 {
+    private const string ClosedCaptionsGroup = "cc";
+
     private readonly ILibraryManager _libraryManager;
     private readonly IUserManager _userManager;
     private readonly IMediaSourceManager _mediaSourceManager;
@@ -209,6 +211,12 @@ public class DynamicHlsHelper
             AddSubtitles(state, subtitleStreams, builder, _httpContextAccessor.HttpContext.User);
         }
 
+        if (ShouldAdvertiseClosedCaptions(state))
+        {
+            // CEA-608 captions travel inside the video stream, so native players can only offer them if they are declared here.
+            builder.AppendLine(GetClosedCaptionsMediaTag());
+        }
+
         // For DoVi profiles without a compatible base layer (P5 HEVC, P10/bl0 AV1),
         // add a spec-compliant dvh1/dav1 variant before the hvc1 hack variant.
         // SUPPLEMENTAL-CODECS cannot be used for these profiles (no compatible BL to supplement).
@@ -367,12 +375,40 @@ public class DynamicHlsHelper
                 .Append('"');
         }
 
+        if (ShouldAdvertiseClosedCaptions(state))
+        {
+            playlistBuilder.Append(",CLOSED-CAPTIONS=\"")
+                .Append(ClosedCaptionsGroup)
+                .Append('"');
+        }
+
         playlistBuilder.Append(Environment.NewLine);
         playlistBuilder.AppendLine(url);
         builder.Append(playlistBuilder);
 
         return playlistBuilder;
     }
+
+    /// <summary>
+    /// Determines whether embedded CEA-608 captions should be declared in the master playlist.
+    /// </summary>
+    /// <remarks>
+    /// Probing does not report embedded captions, so they are declared for every live stream using a codec that can carry them.
+    /// </remarks>
+    /// <param name="state">StreamState of the current stream.</param>
+    /// <returns><c>true</c> if captions should be declared; otherwise, <c>false</c>.</returns>
+    internal static bool ShouldAdvertiseClosedCaptions(StreamState state)
+        => state.IsSegmentedLiveStream
+            && state.VideoRequest is not null
+            && (string.Equals(state.VideoStream?.Codec, "mpeg2video", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(state.VideoStream?.Codec, "h264", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Gets the EXT-X-MEDIA tag declaring the primary CEA-608 caption channel.
+    /// </summary>
+    /// <returns>The tag.</returns>
+    internal static string GetClosedCaptionsMediaTag()
+        => $"#EXT-X-MEDIA:TYPE=CLOSED-CAPTIONS,GROUP-ID=\"{ClosedCaptionsGroup}\",NAME=\"English CC\",LANGUAGE=\"en\",DEFAULT=NO,AUTOSELECT=YES,INSTREAM-ID=\"CC1\"";
 
     /// <summary>
     /// Appends a Dolby Vision variant with dvh1/dav1 CODECS for profiles without a compatible
