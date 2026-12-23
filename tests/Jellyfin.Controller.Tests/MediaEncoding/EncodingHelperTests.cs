@@ -21,6 +21,27 @@ namespace Jellyfin.Controller.Tests.MediaEncoding;
 
 public class EncodingHelperTests
 {
+    [Theory]
+    [InlineData("h264_qsv", "mpeg2video", null, true)]
+    [InlineData("h264_qsv", "mpeg2video", 600000000L, false)]
+    [InlineData("h264_qsv", "h264", null, false)]
+    [InlineData("libx264", "mpeg2video", null, false)]
+    public void GetVideoProcessingFilterParam_DropsInitialCaptionsOnlyForLiveMpeg2Qsv(string encoder, string codec, long? runTimeTicks, bool expected)
+    {
+        var state = new EncodingJobInfo(TranscodingJobType.Hls)
+        {
+            BaseRequest = new VideoRequestDto(),
+            IsVideoRequest = true,
+            RunTimeTicks = runTimeTicks,
+            MediaSource = new MediaSourceInfo(),
+            VideoStream = new MediaStream { Type = MediaStreamType.Video, Codec = codec, Width = 1280, Height = 720 }
+        };
+
+        var args = CreateHelper().GetVideoProcessingFilterParam(state, new EncodingOptions(), encoder);
+
+        Assert.Equal(expected, args.Contains("sidedata=mode=delete:type=A53_CC:enable=not(n)", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void GetMapArgs_NoSubtitle_ExcludesAllSubs()
     {

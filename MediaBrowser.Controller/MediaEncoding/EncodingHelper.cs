@@ -6295,6 +6295,23 @@ namespace MediaBrowser.Controller.MediaEncoding
         }
 
         /// <summary>
+        /// Determines whether the closed captions attached to the first video frame must be dropped.
+        /// </summary>
+        /// <remarks>
+        /// When joining a live MPEG-2 stream mid-GOP, FFmpeg attaches the captions of every undecodable frame to the first
+        /// decoded one. The QSV encoders write the caption SEI size as a single byte, so the oversized payload corrupts the
+        /// first access unit and AVPlayer rejects the segment (CoreMediaErrorDomain -12971).
+        /// </remarks>
+        /// <param name="state">Encoding state.</param>
+        /// <param name="outputVideoCodec">Video codec to use.</param>
+        /// <returns><c>true</c> if the captions on the first frame must be dropped; otherwise, <c>false</c>.</returns>
+        internal static bool ShouldDropInitialClosedCaptions(EncodingJobInfo state, string outputVideoCodec)
+            => state.IsSegmentedLiveStream
+                && outputVideoCodec is not null
+                && outputVideoCodec.EndsWith("_qsv", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(state.VideoStream?.Codec, "mpeg2video", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
         /// Gets the parameter of video processing filters.
         /// </summary>
         /// <param name="state">Encoding state.</param>
@@ -6351,6 +6368,11 @@ namespace MediaBrowser.Controller.MediaEncoding
                 {
                     mainFilters.Insert(0, fpsFilter);
                 }
+            }
+
+            if (mainFilters is not null && ShouldDropInitialClosedCaptions(state, outputVideoCodec))
+            {
+                mainFilters.Insert(0, "sidedata=mode=delete:type=A53_CC:enable=not(n)");
             }
 
             var mainStr = string.Empty;
