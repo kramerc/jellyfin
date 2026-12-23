@@ -21,6 +21,38 @@
 
 ---
 
+## About this fork
+
+This is an unofficial fork of [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin). It adds closed captions to live TV and fixes live TV playback errors on Apple devices. It is based on Jellyfin 12.4.0, and the changes are on the `kekra/12.4` branch. The matching client changes are in [kramerc/jellyfin-web](https://github.com/kramerc/jellyfin-web).
+
+Please report problems with this fork here, not to the Jellyfin project.
+
+### Changes
+
+- **Closed captions in live HLS streams:** US broadcasts carry CEA-608 captions inside the video, and native players such as the one on iOS only offer them when the playlist declares them. The master playlist now declares the primary channel (CC1) for live MPEG-2 and H.264 video. Jellyfin cannot detect these captions, so the option appears even when a channel has none, and it is always labelled English.
+- **Live MPEG-2 transcodes with Intel Quick Sync (QSV):** captions that pile up while tuning in could corrupt the first video frame, which made Apple's player fail with `CoreMediaErrorDomain -12971`. They are now dropped from that frame only.
+- **Docker image:** [`deployment/kekra/Dockerfile`](deployment/kekra/Dockerfile) puts this server and the forked web client on top of the official 12.4.0 image, keeping its FFmpeg build.
+
+### Using the image
+
+The image is for 64-bit x86 Linux and replaces `jellyfin/jellyfin`, with the same volumes and settings. Back up your configuration before switching.
+
+```yaml
+services:
+  jellyfin:
+    image: ghcr.io/kramerc/jellyfin:12.4.0-kekra5
+```
+
+There is no `latest` tag. To update, change the version.
+
+### Publishing a version
+
+Push the same tag, such as `12.4.0-kekra6`, to `kramerc/jellyfin-web` first and then to this repository. The [Publish kekra image](.github/workflows/kekra-image.yml) workflow tests both, builds the image, checks that it starts and publishes it.
+
+When moving to a new Jellyfin version, update the base image in the Dockerfile to that same version.
+
+## About Jellyfin
+
 Jellyfin is a Free Software Media System that puts you in control of managing and streaming your media. It is an alternative to the proprietary Emby and Plex, to provide media from a dedicated server to end-user devices via multiple apps. Jellyfin is descended from Emby's 3.5.2 release and ported to the .NET platform to enable full cross-platform support.
 
 There are no strings attached, no premium licenses or features, and no hidden agendas: just a team that wants to build something better and work together to achieve it. We welcome anyone who is interested in joining us in our quest!
